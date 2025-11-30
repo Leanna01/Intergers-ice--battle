@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Integer Ice Battle — Subtracting Integers (7th grade)</title>
+<style>
+:root{
+--bg:#0b1220;
+--panel:#0f1b2b;
+--accent:#7dd3fc;
+--danger:#ff6b6b;
+--good:#7efc9b;
+--muted:#9aa9bf;
+--card:#0b2940;
+--glass: rgba(255,255,255,0.04);
+font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+}
+html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg),#071428);color:white}
+.wrap{max-width:980px;margin:18px auto;padding:18px}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+h1{font-size:20px;margin:0}
+.top-stats{display:flex;gap:8px;align-items:center}
+.stat{background:var(--panel);padding:8px 12px;border-radius:10px;font-size:14px;color:var(--muted)}
+.game-area{display:flex;gap:16px}
+.left{flex:1;min-height:420px;background:linear-gradient(180deg,var(--card),#052233);border-radius:12px;padding:14px;position:relative;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,0.6)}
+.hud{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.wave{font-size:14px;color:var(--muted)}
+.panel{background:var(--glass);padding:8px;border-radius:8px;display:flex;gap:8px;align-items:center}
+canvas{width:100%;height:340px;display:block;border-radius:8px;background:linear-gradient(180deg,#07202a,#021018)}
+.right{width:320px;display:flex;flex-direction:column;gap:12px}
+.card{background:linear-gradient(180deg,var(--panel), rgba(255,255,255,0.02));padding:12px;border-radius:12px}
+.problem{font-size:28px;font-weight:600;color:var(--accent);letter-spacing:0.6px}
+.hint{font-size:13px;color:var(--muted);margin-top:6px}
+.answer-row{display:flex;gap:8px;margin-top:10px}
+input[type="text"]{flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:white;font-size:16px;outline:none}
+button{padding:10px 14px;border-radius:8px;border:0;background:var(--accent);color:#003042;font-weight:700;cursor:pointer}
+button:active{transform:translateY(1px)}
+.footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--muted);font-size:13px}
+.lives{display:flex;gap:6px;align-items:center}
+.heart{width:18px;height:18px;border-radius:50%;background:var(--danger);box-shadow:0 2px 6px rgba(255,107,107,0.2)}
+.frozen{background:linear-gradient(180deg,#92e6ff,#d1f6ff);border:1px solid #eafcff}
+.controls{display:flex;gap:8px}
+.small{font-size:12px;padding:6px 8px}
+.msg{margin-top:8px;font-size:14px;color:var(--muted)}
+.big-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
+.big-center .title{font-size:42px;color:rgba(255,255,255,0.06);letter-spacing:2px}
+.credits{font-size:12px;color:var(--muted);text-align:center;margin-top:18px}
+@media (max-width:880px){
+.game-area{flex-direction:column}
+.right{width:100%}
+canvas{height:260px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Integer Ice Battle ❄️ — Subtracting Integers (7th grade)</h1>
+<div class="top-stats">
+<div class="stat" id="score">Score: 0</div>
+<div class="stat" id="streak">Streak: 0</div>
+<div class="stat" id="wave">Wave: 1</div>
+</div>
+</header>
+
+<div class="game-area">
+<div class="left">
+<div class="hud">
+<div class="panel"><strong>Monsters:</strong>&nbsp;<span id="aliveCount">0</span></div>
+<div class="panel"><strong>Time:</strong>&nbsp;<span id="timer">--</span>s</div>
+<div class="panel"><strong>Lives:</strong>&nbsp;<span id="lives">❤❤❤</span></div>
+</div>
+
+<canvas id="gameCanvas" width="800" height="340" aria-label="Game area"></canvas>
+
+<div class="big-center" id="centerBanner" aria-hidden="true">
+<div class="title">INTEGER ICE BATTLE</div>
+</div>
+</div>
+
+<div class="right">
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<div>
+<div class="problem" id="problemText">—</div>
+<div class="hint">Hint: <span id="hintText">Subtracting a negative = add. Example: 7 − (−5) = 12</span></div>
+</div>
+<div style="text-align:right">
+<div style="font-size:12px;color:var(--muted)">Time per problem</div>
+<div style="font-weight:700;font-size:20px" id="timePer">10s</div>
+</div>
+</div>
+
+<div class="answer-row">
+<input id="answerInput" inputmode="numeric" pattern="-?[0-9]*" autocomplete="off" placeholder="Type your answer (e.g., -3)" />
+<button id="submitBtn">Submit</button>
+</div>
+
+<div class="footer">
+<div class="lives" id="livesIcons"></div>
+<div class="controls">
+<button class="small" id="pauseBtn">Pause</button>
+<button class="small" id="restartBtn">Restart</button>
+</div>
+</div>
+
+<div class="msg" id="message">Solve subtraction problems to freeze monsters. After 3 misses, it's game over.</div>
+</div>
+
+<div class="card">
+<div style="font-weight:700;margin-bottom:8px">How it helps</div>
+<ul style="margin:0;padding-left:18px;color:var(--muted)">
+<li>Practice negative − negative, negative − positive, positive − negative</li>
+<li>Quick feedback with gradual difficulty</li>
+</ul>
+</div>
+
+<div class="card" style="text-align:center">
+<div style="font-weight:700">Controls</div>
+<div style="color:var(--muted);margin-top:6px">Type your numeric answer then press <strong>Enter</strong> or click <strong>Submit</strong>.</div>
+</div>
+
+</div>
+</div>
+
+<div class="credits">Built for practice — good luck! Tip: Use parentheses when the second number is negative, e.g. 5 − (−3)</div>
+</div>
+
+<script>
+/* Integer Ice Battle
+- Subtraction problems: a - b, where a and b can be negative/positive.
+- Shows parentheses for negative b (e.g., -5 - (-8) -> -5 − (−8))
+- Canvas animation of monsters approaching. Correct freezes them; wrong loses a life.
+*/
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d', { alpha: true });
+let width = canvas.width, height = canvas.height;
+
+const scoreEl = document.getElementById('score');
+const streakEl = document.getElementById('streak');
+const waveEl = document.getElementById('wave');
+const problemText = document.getElementById('problemText');
+const hintText = document.getElementById('hintText');
+const answerInput = document.getElementById('answerInput');
+const submitBtn = document.getElementById('submitBtn');
+const timerEl = document.getElementById('timer');
+const timePerEl = document.getElementById('timePer');
+const livesIcons = document.getElementById('livesIcons');
+const pauseBtn = document.getElementById('pauseBtn');
+const restartBtn = document.getElementById('restartBtn');
+const centerBanner = document.getElementById('centerBanner');
+const aliveCountEl = document.getElementById('aliveCount');
+const livesText = document.getElementById('lives');
+
+let gameState = {
+running: false,
+paused: false,
+score: 0,
+streak: 0,
+wave: 1,
+lives: 3,
+timePerProblem: 10,
+currentProblem: null,
+monsters: [],
+lastSpawn: 0,
+spawnInterval: 2200,
+difficulty: 1, // scales with wave
+timeLeft: 0,
+problemActive: false,
+targetMonster: null
+};
+
+// Responsive canvas
+function resizeCanvas(){
+const rect = canvas.getBoundingClientRect();
+width = Math.max(600, rect.width * devicePixelRatio);
+height = Math.max(260, rect.height * devicePixelRatio);
+canvas.width = width;
+canvas.height = height;
+ctx.scale(devicePixelRatio, devicePixelRatio);
+}
+resizeCanvas();
+window.addEventListener('resize', ()=>{ ctx.setTransform(1,0,0,1,0,0); resizeCanvas(); drawScene(); });
+
+// Utility: format problem correctly with parentheses for negative second operand
+function formatExpression(a, b){
+function fmt(n){
+return n < 0 ? '−' + Math.abs(n) : ''+n;
+}
+// Use unicode minus '−' for look
+const first = a < 0 ? '−'+Math.abs(a) : ''+a;
+const second = b < 0 ? '(-' + Math.abs(b) + ')' : ''+b; // placeholder; will convert '-' to '−' below
+// We want to show something like: −5 − (−8) = ?
+const secondDisplay = b < 0 ? '(−' + Math.abs(b) + ')' : ''+b;
+const middle = ' − ';
+return `${first}${middle}${secondDisplay} = ?`;
+}
+
+// Compute the real numeric answer (careful with JS minus)
+function computeAnswer(a,b){ return a - b; }
+
+// Problem generator depending on difficulty
+function generateProblem(){
+// difficulty affects range: base range [-12,12], grows with wave
+const range = Math.min(30, 12 + Math.floor(gameState.wave * 1.8));
+// pick random integers including negatives and zero
+const randInt = (min,max)=>Math.floor(Math.random()*(max-min+1))+min;
+let a = randInt(-range, range);
+let b = randInt(-range, range);
+// avoid trivial identical repeated array? it's fine.
+return {a,b,answer: computeAnswer(a,b)};
+}
+
+// Monster object
+class Monster {
+constructor(problem, speed){
+this.problem = problem; // {a,b,answer}
+this.speed = speed; // px per second
+this.x = 20; // left position (player near left)
+this.y = 40 + Math.random() * ( (canvas.getBoundingClientRect().height - 120) );
+this.size = 40 + Math.random() * 10;
+this.frozen = false;
+this.freezeTimer = 0;
+this.dead = false;
+}
+update(dt){
+if(this.dead) return;
+if(this.frozen){
+this.freezeTimer -= dt;
+if(this.freezeTimer <= 0) this.dead = true; // removed after frozen time ends
+return;
+}
+// move right (toward player? We'll make player at left and monsters approach from right -> actually we want them to come from right to left)
+this.x += this.speed * dt * 0.001 * (devicePixelRatio ? 1/devicePixelRatio : 1);
+}
+draw(ctx){
+const scale = 1;
+const px = this.x;
+const py = this.y;
+const s = this.size;
+// body
+ctx.save();
+ctx.translate(px, py);
+// shadow
+ctx.fillStyle = 'rgba(0,0,0,0.18)';
+ctx.beginPath();
+ctx.ellipse(0, s*0.6, s*0.9, s*0.3, 0, 0, Math.PI*2);
+ctx.fill();
+
+// body circle
+ctx.fillStyle = this.frozen ? '#bfeafb' : '#ff9f1c';
+ctx.strokeStyle = this.frozen ? '#dff7ff' : '#ffb86b';
+ctx.lineWidth = 2;
+roundRect(ctx, -s*0.6, -s*0.6, s*1.2, s*1.2, s*0.3);
+ctx.fill();
+ctx.stroke();
+
+// eyes
+ctx.fillStyle = this.frozen ? '#003042' : '#08131a';
+ctx.beginPath(); ctx.arc(-s*0.18, -s*0.05, Math.max(2, s*0.09), 0, Math.PI*2); ctx.fill();
+ctx.beginPath(); ctx.arc(s*0.18, -s*0.05, Math.max(2, s*0.09), 0, Math.PI*2); ctx.fill();
+
+// mouth
+ctx.strokeStyle = this.frozen ? '#003042' : '#08131a';
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.moveTo(-s*0.18, s*0.18);
+ctx.quadraticCurveTo(0, s*0.28, s*0.18, s*0.18);
+ctx.stroke();
+
+ctx.restore();
+
+// draw problem text above monster
+ctx.save();
+ctx.font = '16px Inter, Arial';
+ctx.fillStyle = this.frozen ? '#d1f6ff' : '#ffffff';
+ctx.textAlign = 'center';
+const expr = formatExpression(this.problem.a, this.problem.b);
+ctx.fillText(expr.replace(/\(-/g,'(−'), px, py - s*0.9);
+ctx.restore();
+}
+}
+
+// small helper to draw rounded rect
+function roundRect(ctx,x,y,w,h,r){
+ctx.beginPath();
+ctx.moveTo(x+r,y);
+ctx.arcTo(x+w,y,x+w,y+h,r);
+ctx.arcTo(x+w,y+h,x,y+h,r);
+ctx.arcTo(x,y+h,x,y,r);
+ctx.arcTo(x,y,x+w,y,r);
+ctx.closePath();
+}
+
+// Game loop
+let lastTime = performance.now();
+function loop(now){
+if(!gameState.running){ drawScene(); return; }
+const dt = now - lastTime;
+lastTime = now;
+if(!gameState.paused){
+update(dt);
+}
+drawScene();
+requestAnimationFrame(loop);
+}
+
+// Update game logic
+function update(dt){
+// spawn logic
+gameState.lastSpawn += dt;
+if(gameState.lastSpawn > gameState.spawnInterval){
+gameState.lastSpawn = 0;
+spawnMonster();
+}
+
+// update monsters
+for(const m of gameState.monsters){
+m.update(dt);
+// if a monster reaches the right edge -> player loses a life and monster removed
+if(!m.dead && !m.frozen && m.x + m.size*0.6 > canvas.getBoundingClientRect().width - 40){
+m.dead = true;
+loseLife();
+}
+}
+
+// clean dead monsters
+gameState.monsters = gameState.monsters.filter(m => !m.dead);
+
+// update timer for current problem
+if(gameState.problemActive){
+gameState.timeLeft -= dt/1000;
+if(gameState.timeLeft <= 0){
+// time expired -> wrong attempt
+gameState.timeLeft = 0;
+timerEl.textContent = '0';
+wrongAnswer(); // uses loseLife
+} else {
+timerEl.textContent = Math.ceil(gameState.timeLeft);
+}
+} else {
+timerEl.textContent = '--';
+}
+
+// update HUD
+aliveCountEl.textContent = gameState.monsters.length;
+scoreEl.textContent = `Score: ${gameState.score}`;
+streakEl.textContent = `Streak: ${gameState.streak}`;
+waveEl.textContent = `Wave: ${gameState.wave}`;
+timePerEl.textContent = `${gameState.timePerProblem}s`;
+renderLives();
+}
+
+// Draw everything
+function drawScene(){
+const rect = canvas.getBoundingClientRect();
+const w = rect.width;
+const h = rect.height;
+
+// clear
+ctx.clearRect(0,0,canvas.width,canvas.height);
+// background gradient
+const g = ctx.createLinearGradient(0,0,w, h);
+g.addColorStop(0, '#07202a');
+g.addColorStop(1, '#021018');
+ctx.fillStyle = g;
+ctx.fillRect(0,0,w,h);
+
+// ground line
+ctx.fillStyle = 'rgba(255,255,255,0.02)';
+ctx.fillRect(0, h-26, w, 26);
+
+// player area left
+ctx.save();
+// simple player tower on left
+ctx.translate(60, h - 60);
+ctx.fillStyle = '#6dd3f2';
+ctx.beginPath();
+ctx.moveTo(-35,0);
+ctx.lineTo(35,0);
+ctx.lineTo(35,-80);
+ctx.quadraticCurveTo(0,-110,-35,-80);
+ctx.closePath();
+ctx.fill();
+ctx.fillStyle = '#023e4d';
+ctx.beginPath();
+ctx.arc(0,-95,18,0,Math.PI*2);
+ctx.fill();
+ctx.restore();
+
+// draw monsters
+for(const m of gameState.monsters){
+m.draw(ctx);
+}
+
+// draw center banner fading
+if(!gameState.running){
+ctx.save();
+ctx.globalAlpha = 0.06;
+ctx.font = '48px Inter, Arial';
+ctx.fillStyle = '#fff';
+ctx.textAlign = 'center';
+ctx.fillText('INTEGER ICE BATTLE', w/2, h/2);
+ctx.restore();
+}
+}
+
+// Spawn a monster with a problem
+function spawnMonster(){
+const p = generateProblem();
+// speed scales with wave and random
+const baseSpeed = 30 + Math.random()*30 + gameState.wave*8;
+// spawn x at right edge
+const m = new Monster(p, baseSpeed);
+// start near right side of canvas
+m.x = canvas.getBoundingClientRect().width + 30;
+gameState.monsters.push(m);
+// if no active problem, set the new monster's problem as the current one
+if(!gameState.problemActive){
+setActiveProblem(m);
+}
+}
+
+// Set which monster's problem the player is currently solving
+function setActiveProblem(monster){
+if(!monster) return;
+gameState.problemActive = true;
+gameState.timeLeft = gameState.timePerProblem;
+gameState.targetMonster = monster;
+displayProblem(monster.problem);
+answerInput.focus();
+}
+
+// Display problem nicely
+function displayProblem(prob){
+problemText.innerHTML = formatExpression(prob.a, prob.b);
+hintText.textContent = "Subtracting a negative = add. Example: 7 − (−5) = 12";
+// ensure minus signs show as '−'
+}
+
+// Handle submission
+function submitAnswer(){
+if(!gameState.problemActive || !gameState.targetMonster) return;
+const raw = answerInput.value.trim();
+if(raw.length === 0) return;
+// parse integer carefully. Accept forms like -3 or −3 (unicode minus)
+const normalized = raw.replace(/−/g,'-').replace(/[^\d\-]/g,'');
+const val = parseInt(normalized, 10);
+if(Number.isNaN(val)){
+flashMessage('Please type an integer (e.g., -3).', true);
+return;
+}
+const correct = gameState.targetMonster.problem.answer;
+if(val === correct){
+correctAnswer();
+} else {
+wrongAnswer();
+}
+answerInput.value = '';
+}
+
+// Correct
+function correctAnswer(){
+const m = gameState.targetMonster;
+if(!m) return;
+m.frozen = true;
+m.freezeTimer = 1.3 + Math.random()*0.6;
+gameState.score += 10 + Math.floor(gameState.streak/3);
+gameState.streak += 1;
+flashMessage('Nice! Monster frozen ❄️', false);
+// reset problemActive so next spawned monster becomes target
+gameState.problemActive = false;
+gameState.targetMonster = null;
+// after score threshold, increase wave/difficulty
+if(gameState.score > gameState.wave * 80){
+gameState.wave += 1;
+gameState.spawnInterval = Math.max(700, gameState.spawnInterval - 120);
+gameState.timePerProblem = Math.max(4, gameState.timePerProblem - 0.6);
+gameState.difficulty += 1;
+flashMessage(`Wave up! Now Wave ${gameState.wave}`, false);
+}
+}
+
+// Wrong
+function wrongAnswer(){
+gameState.streak = 0;
+loseLife();
+// if targetMonster exists, speed it up a bit so player feels consequence
+if(gameState.targetMonster && !gameState.targetMonster.frozen){
+gameState.targetMonster.speed += 40;
+}
+// clear current target so new monster's problem becomes active
+gameState.problemActive = false;
+gameState.targetMonster = null;
+// also give a gentle hint by showing the correct answer briefly
+flashMessage('Incorrect — try again. Hint will show on next problem.', true);
+}
+
+// Lose life
+function loseLife(){
+gameState.lives -= 1;
+if(gameState.lives <= 0){
+gameState.lives = 0;
+endGame();
+} else {
+flashMessage(`You lost a life! ${gameState.lives} left.`, true);
+}
+}
+
+// Render lives icons
+function renderLives(){
+livesIcons.innerHTML = '';
+for(let i=0;i<gameState.lives;i++){
+const div = document.createElement('div');
+div.className = 'heart';
+livesIcons.appendChild(div);
+}
+if(gameState.lives === 0) livesText.textContent = '❤❤❤'; // keep HUD stable
+else livesText.textContent = '❤❤❤';
+}
+
+// Flash messages (small)
+let msgTimer;
+function flashMessage(text, isWarn){
+const el = document.getElementById('message');
+el.textContent = text;
+el.style.color = isWarn ? 'var(--danger)' : 'var(--good)';
+clearTimeout(msgTimer);
+msgTimer = setTimeout(()=>{
+el.textContent = 'Solve subtraction problems to freeze monsters. After 3 misses, it\'s game over.';
+el.style.color = '';
+}, 2200);
+}
+
+// Start game
+function startGame(){
+gameState.running = true;
+gameState.paused = false;
+gameState.score = 0;
+gameState.streak = 0;
+gameState.wave = 1;
+gameState.lives = 3;
+gameState.timePerProblem = 10;
+gameState.spawnInterval = 2200;
+gameState.difficulty = 1;
+gameState.monsters = [];
+gameState.problemActive = false;
+gameState.targetMonster = null;
+gameState.lastSpawn = 0;
+gameState.timeLeft = 0;
+centerBanner.style.display = 'none';
+lastTime = performance.now();
+requestAnimationFrame(loop);
+}
+
+// End game
+function endGame(){
+gameState.running = false;
+centerBanner.style.display = 'block';
+centerBanner.querySelector('.title').textContent = `GAME OVER — Score ${gameState.score}`;
+flashMessage(`Game over — final score ${gameState.score}`, true);
+}
+
+// Pause
+function togglePause(){
+gameState.paused = !gameState.paused;
+pauseBtn.textContent = gameState.paused ? 'Resume' : 'Pause';
+flashMessage(gameState.paused ? 'Paused' : 'Resumed', false);
+}
+
+// Restart
+function restart(){
+centerBanner.style.display = 'none';
+startGame();
+}
+
+// UI events
+submitBtn.addEventListener('click', submitAnswer);
+answerInput.addEventListener('keydown', (e) => {
+if(e.key === 'Enter'){
+e.preventDefault();
+submitAnswer();
+}
+});
+pauseBtn.addEventListener('click', togglePause);
+restartBtn.addEventListener('click', restart);
+
+// Start automatically
+startGame();
+drawScene();
+</script>
+</body>
+</html>
